@@ -17,6 +17,9 @@ public partial class App : Application
     /// </summary>
     public static ILibraryStorage? Storage { get; set; }
 
+    /// <summary>Name other devices see for Wi-Fi sync (the Android app sets the phone model).</summary>
+    public static string DeviceName { get; set; } = System.Environment.MachineName;
+
     public override void Initialize()
     {
         AvaloniaXamlLoader.Load(this);

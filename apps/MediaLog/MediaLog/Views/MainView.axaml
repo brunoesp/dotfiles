@@ -801,6 +801,76 @@
                     </Grid>
                     <ScrollViewer Grid.Row="1">
                         <StackPanel Margin="20,4,20,20" Spacing="14">
+                            <!-- Another device asks to pair: show the code -->
+                            <Border IsVisible="{Binding IsShowingPairCode}" Background="{DynamicResource NavSelected}" CornerRadius="12" Padding="16">
+                                <StackPanel Spacing="8">
+                                    <TextBlock TextWrapping="Wrap" FontWeight="SemiBold">
+                                        <Run Text="Pair with" /> <Run Text="{Binding IncomingPairName}" /><Run Text="?" />
+                                    </TextBlock>
+                                    <TextBlock Classes="subtle" FontSize="13" TextWrapping="Wrap" Text="Type this code on the other device:" />
+                                    <TextBlock Text="{Binding IncomingPairCode}" FontSize="34" FontWeight="Bold" LetterSpacing="6" HorizontalAlignment="Center" />
+                                    <Button Content="Cancel" HorizontalAlignment="Right" Command="{Binding DismissPairCodeCommand}" />
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Wi-Fi sync -->
+                            <Grid ColumnDefinitions="*,Auto">
+                                <StackPanel Spacing="2" VerticalAlignment="Center">
+                                    <TextBlock Text="Wi‑Fi sync" FontWeight="SemiBold" FontSize="16" />
+                                    <TextBlock Classes="subtle" FontSize="13" TextWrapping="Wrap"
+                                               Text="Apps on the same network sync directly, no cloud needed. Both need to be open." />
+                                </StackPanel>
+                                <ToggleSwitch Grid.Column="1" IsChecked="{Binding IsLanEnabled}" OnContent="" OffContent="" VerticalAlignment="Center" />
+                            </Grid>
+                            <StackPanel Spacing="10" IsVisible="{Binding IsLanEnabled}">
+                                <TextBlock Classes="subtle" FontSize="13" TextWrapping="Wrap" Text="{Binding LanStatus}" />
+                                <ItemsControl ItemsSource="{Binding LanDevices}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <StackPanel Spacing="8" />
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:LanDeviceViewModel">
+                                            <Border Background="{DynamicResource AppBackground}" CornerRadius="12" Padding="12,10">
+                                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                                                    <StackPanel Spacing="2" VerticalAlignment="Center">
+                                                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                                        <TextBlock Text="{Binding Status}" Classes="subtle" FontSize="12" TextWrapping="Wrap" />
+                                                    </StackPanel>
+                                                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                                        <Button Classes="accent" Content="Pair" Command="{Binding PairCommand}" IsVisible="{Binding CanPair}" />
+                                                        <Button Content="Forget" Command="{Binding ForgetCommand}" IsVisible="{Binding IsPaired}" />
+                                                    </StackPanel>
+                                                </Grid>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <Border IsVisible="{Binding IsEnteringPairCode}" Background="{DynamicResource NavSelected}" CornerRadius="12" Padding="14">
+                                    <StackPanel Spacing="8">
+                                        <TextBlock FontWeight="SemiBold" TextWrapping="Wrap">
+                                            <Run Text="Code shown on" /> <Run Text="{Binding PairingDevice.Name, FallbackValue=''}" />
+                                        </TextBlock>
+                                        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+                                            <TextBox Text="{Binding PairCodeInput}" PlaceholderText="6 digits" FontSize="18" MaxLength="7">
+                                                <TextBox.KeyBindings>
+                                                    <KeyBinding Gesture="Enter" Command="{Binding ConfirmPairCommand}" />
+                                                </TextBox.KeyBindings>
+                                            </TextBox>
+                                            <Button Grid.Column="1" Content="Cancel" Command="{Binding CancelPairCommand}" />
+                                            <Button Grid.Column="2" Classes="accent" Content="Pair" Command="{Binding ConfirmPairCommand}" />
+                                        </Grid>
+                                    </StackPanel>
+                                </Border>
+                            </StackPanel>
+
+                            <Border Height="1" Background="{DynamicResource CardBorder}" Margin="0,4" />
+                            <StackPanel Spacing="2">
+                                <TextBlock Text="Cloud file" FontWeight="SemiBold" FontSize="16" />
+                                <TextBlock Classes="subtle" FontSize="13" TextWrapping="Wrap"
+                                           Text="Syncs even when the other device is off, through a file in your cloud drive." />
+                            </StackPanel>
                             <!-- Not set up yet -->
                             <StackPanel Spacing="14" IsVisible="{Binding !IsSyncConfigured}">
                                 <TextBlock TextWrapping="Wrap" Classes="subtle"

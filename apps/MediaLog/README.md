@@ -75,6 +75,13 @@ documentaries, audiobooks…
   year list go to a "To do" list.
 
   ![to do](docs/todo.png)
+- **Wi‑Fi sync** (Sync dialog) – MediaLog apps on the same network sync directly, no cloud
+  needed: turn it on on both devices, tap *Pair* on one and type the 6‑digit code the other shows.
+  Devices find each other by UDP broadcast (port 47830) and talk over TCP (port 47831); after
+  pairing every exchange is encrypted and authenticated with a key only the two devices know
+  (AES‑GCM), and other devices on the network are refused. Same three‑way merge as below, with
+  one common base per paired device. Both apps need to be open (or just closed) at the same
+  time; Windows asks once to allow MediaLog through the firewall.
 - **Sync** (sidebar) – keeps phone and PC in sync through one shared file in a cloud folder
   (Google Drive, OneDrive, Dropbox…): create it on one device, choose the same file on the other.
   Each device does a three-way merge (its library, the file, and the state at the last sync), so
@@ -85,7 +92,7 @@ documentaries, audiobooks…
   background, and every minute while open. View settings stay per device. Not available in the
   browser version.
 
-  ![sync](docs/sync.png)
+  ![sync](docs/sync.png) ![wifi sync](docs/sync-wifi.png)
 - **Import…** (sidebar) – merges a MediaLog library file (.json): new types and consoles are added,
   entries go to their year (by date) or to the custom list of the same name, and entries already
   present are skipped, so importing twice is harmless.

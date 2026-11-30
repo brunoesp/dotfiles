@@ -114,6 +114,10 @@ public static class LibrarySync
     /// <summary>Whether two libraries hold the same data (ignoring per-device view settings).</summary>
     public static bool SameContent(Library a, Library b) => Fingerprint(a) == Fingerprint(b);
 
+    /// <summary>Short hash of the content (ignoring view settings), to tell whether two copies match.</summary>
+    public static string Hash(Library library) =>
+        Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(Encoding.UTF8.GetBytes(Fingerprint(library))));
+
     private static string Fingerprint(Library library)
     {
         var settings = library.Settings;

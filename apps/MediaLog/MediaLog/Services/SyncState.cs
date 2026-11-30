@@ -18,6 +18,15 @@ public sealed class SyncSettings
     public string? FileName { get; set; }
 
     public DateTimeOffset? LastSync { get; set; }
+
+    /// <summary>This device's id for Wi-Fi sync.</summary>
+    public Guid? DeviceId { get; set; }
+
+    /// <summary>Wi-Fi sync is on (the app listens on the local network).</summary>
+    public bool LanEnabled { get; set; }
+
+    /// <summary>Devices paired for Wi-Fi sync.</summary>
+    public System.Collections.Generic.List<PairedDevice> Devices { get; set; } = [];
 }
 
 [JsonSourceGenerationOptions(WriteIndented = true, PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase)]
@@ -59,11 +68,16 @@ public sealed class SyncStateStore
     public void SaveSettings(SyncSettings settings) =>
         Write(_settingsPath, JsonSerializer.Serialize(settings, SyncJsonContext.Default.SyncSettings));
 
-    public Library? LoadBase()
+    private string BasePath(Guid? device) =>
+        device is { } id ? Path.Combine(Path.GetDirectoryName(_basePath)!, $"sync-base-{id:N}.json") : _basePath;
+
+    /// <summary>The library as of the last sync with the sync file, or with a paired device.</summary>
+    public Library? LoadBase(Guid? device = null)
     {
         try
         {
-            return File.Exists(_basePath) ? LibraryStore.Parse(File.ReadAllText(_basePath)) : null;
+            var path = BasePath(device);
+            return File.Exists(path) ? LibraryStore.Parse(File.ReadAllText(path)) : null;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
@@ -71,14 +85,14 @@ public sealed class SyncStateStore
         }
     }
 
-    public void SaveBase(Library? library)
+    public void SaveBase(Library? library, Guid? device = null)
     {
         if (library is null)
         {
-            try { File.Delete(_basePath); } catch (IOException) { }
+            try { File.Delete(BasePath(device)); } catch (IOException) { }
             return;
         }
-        Write(_basePath, JsonSerializer.Serialize(library, LibraryJsonContext.Default.Library));
+        Write(BasePath(device), JsonSerializer.Serialize(library, LibraryJsonContext.Default.Library));
     }
 
     private static void Write(string path, string text)

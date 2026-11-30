@@ -59,6 +59,7 @@ public partial class MainViewModel
             return;
         _syncSettings = store.LoadSettings();
         UpdateSyncText();
+        InitLan();
         _syncDebounce = new DispatcherTimer(TimeSpan.FromSeconds(4), DispatcherPriority.Background, (_, _) =>
         {
             _syncDebounce!.Stop();
@@ -66,6 +67,7 @@ public partial class MainViewModel
         });
         // Picks up changes made on the other device while the app stays open.
         _syncPoll = new DispatcherTimer(TimeSpan.FromMinutes(1), DispatcherPriority.Background, (_, _) => _ = SyncNowAsync(quiet: true));
+        _syncPoll.Start();
     }
 
     [RelayCommand]
@@ -88,7 +90,9 @@ public partial class MainViewModel
         if (_syncStore is null)
             return;
         _syncFile = file;
-        _syncSettings = new SyncSettings { Bookmark = bookmark, FileName = file.Name };
+        _syncSettings.Bookmark = bookmark;
+        _syncSettings.FileName = file.Name;
+        _syncSettings.LastSync = null;
         _syncStore.SaveSettings(_syncSettings);
         _syncStore.SaveBase(null); // a different file: start over with a plain union
         _lastRemoteHash = null;
@@ -119,7 +123,9 @@ public partial class MainViewModel
         _syncFile = null;
         _syncPoll?.Stop();
         _syncDebounce?.Stop();
-        _syncSettings = new SyncSettings();
+        _syncSettings.Bookmark = null;
+        _syncSettings.FileName = null;
+        _syncSettings.LastSync = null;
         _syncStore?.SaveSettings(_syncSettings);
         _syncStore?.SaveBase(null);
         NotifySyncSetup();
@@ -141,14 +147,13 @@ public partial class MainViewModel
     /// <summary>The app came back to the foreground (or is about to leave it): sync now.</summary>
     public void OnAppActivityChanged()
     {
-        if (_syncFile is not null)
-            _ = SyncNowAsync(quiet: true);
+        _ = SyncNowAsync(quiet: true);
     }
 
     /// <summary>Called after every local save: sync a few seconds later (changes are batched).</summary>
     private void ScheduleSync()
     {
-        if (_syncFile is null || _applyingSync || _syncDebounce is null)
+        if ((_syncFile is null && !HasPairedDevices) || _applyingSync || _syncDebounce is null)
             return;
         _syncDebounce.Stop();
         _syncDebounce.Start();
@@ -160,7 +165,7 @@ public partial class MainViewModel
     /// </summary>
     public async Task SyncNowAsync(bool quiet = false)
     {
-        if (_syncFile is not { } file || _syncStore is not { } store)
+        if (_syncStore is not { } store || (_syncFile is null && !HasPairedDevices))
             return;
         if (_syncing)
         {
@@ -174,9 +179,11 @@ public partial class MainViewModel
             do
             {
                 _syncAgain = false;
-                await SyncOnceAsync(file, store, quiet);
+                if (_syncFile is { } file)
+                    await SyncOnceAsync(file, store, quiet);
+                await SyncDevicesAsync();
             }
-            while (_syncAgain && _syncFile == file);
+            while (_syncAgain);
         }
         finally
         {
@@ -266,7 +273,7 @@ public partial class MainViewModel
     {
         if (!IsSyncConfigured)
         {
-            SyncSummary = "Off";
+            SyncSummary = _syncSettings.LanEnabled ? "Wi‑Fi sync on" : "Off";
             SyncStatus = "";
             return;
         }
