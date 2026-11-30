@@ -1,0 +1,11 @@
+<Solution>
+  <Project Path="MediaLog/MediaLog.csproj" />
+  <Project Path="MediaLog.Desktop/MediaLog.Desktop.csproj" />
+  <Project Path="MediaLog.Android/MediaLog.Android.csproj">
+    <Deploy />
+  </Project>
+  <Project Path="MediaLog.iOS/MediaLog.iOS.csproj">
+    <Deploy />
+  </Project>
+  <Project Path="MediaLog.Browser/MediaLog.Browser.csproj" />
+</Solution>
