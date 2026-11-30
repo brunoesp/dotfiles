@@ -26,8 +26,9 @@ public partial class MainViewModel : ViewModelBase
     {
     }
 
-    public MainViewModel(LibraryStore store) : this(store, store.Load())
+    public MainViewModel(LibraryStore store, SyncStateStore? sync = null) : this(store, store.Load())
     {
+        InitSync(sync);
     }
 
     private MainViewModel(LibraryStore? store, Library library)
@@ -1457,5 +1458,9 @@ public partial class MainViewModel : ViewModelBase
         }
     }
 
-    private void Persist() => _store?.Save(_library);
+    private void Persist()
+    {
+        _store?.Save(_library);
+        ScheduleSync();
+    }
 }

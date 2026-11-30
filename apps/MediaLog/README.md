@@ -75,6 +75,17 @@ documentaries, audiobooks…
   year list go to a "To do" list.
 
   ![to do](docs/todo.png)
+- **Sync** (sidebar) – keeps phone and PC in sync through one shared file in a cloud folder
+  (Google Drive, OneDrive, Dropbox…): create it on one device, choose the same file on the other.
+  Each device does a three-way merge (its library, the file, and the state at the last sync), so
+  additions, edits, moves and deletions from both sides are kept; if the same entry changed on
+  both, the device syncing last wins, and an edit beats a deletion. The first sync merges both
+  libraries and keeps an item logged on both (same title, type, date and list) only once. Syncs
+  after each change (a few seconds later), when the app opens, comes back or goes to the
+  background, and every minute while open. View settings stay per device. Not available in the
+  browser version.
+
+  ![sync](docs/sync.png)
 - **Import…** (sidebar) – merges a MediaLog library file (.json): new types and consoles are added,
   entries go to their year (by date) or to the custom list of the same name, and entries already
   present are skipped, so importing twice is harmless.

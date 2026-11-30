@@ -26,13 +26,19 @@ public partial class App : Application
     }
 
     // One view model per process, so Android activity re-creation keeps the state.
-    private MainViewModel ViewModel => _viewModel ??= new MainViewModel(new LibraryStore(Storage));
+    private MainViewModel ViewModel => _viewModel ??= new MainViewModel(new LibraryStore(Storage),
+        // Sync keeps its state in files next to the library (not in the browser).
+        Storage is null ? SyncStateStore.Default() : null);
 
     public override void OnFrameworkInitializationCompleted()
     {
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
-            desktop.MainWindow = new MainWindow { DataContext = ViewModel };
+            var window = new MainWindow { DataContext = ViewModel };
+            // Sync when the window gets focus back (changes from the phone) and when leaving it.
+            window.Activated += (_, _) => ViewModel.OnAppActivityChanged();
+            window.Deactivated += (_, _) => ViewModel.OnAppActivityChanged();
+            desktop.MainWindow = window;
         }
         else if (ApplicationLifetime is IActivityApplicationLifetime activity)
         {
@@ -41,6 +47,13 @@ public partial class App : Application
         else if (ApplicationLifetime is ISingleViewApplicationLifetime singleView)
         {
             singleView.MainView = new MainView { DataContext = ViewModel };
+        }
+
+        // Mobile: sync when the app comes back to the foreground or goes to the background.
+        if (this.TryGetFeature<IActivatableLifetime>() is { } activatable)
+        {
+            activatable.Activated += (_, _) => ViewModel.OnAppActivityChanged();
+            activatable.Deactivated += (_, _) => ViewModel.OnAppActivityChanged();
         }
 
         base.OnFrameworkInitializationCompleted();

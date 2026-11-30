@@ -9,6 +9,9 @@ namespace MediaLog.Services;
 [JsonSourceGenerationOptions(WriteIndented = true, UseStringEnumConverter = true,
     PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase)]
 [JsonSerializable(typeof(Library))]
+[JsonSerializable(typeof(MediaEntry))]
+[JsonSerializable(typeof(MediaTypeDef))]
+[JsonSerializable(typeof(PlatformDef))]
 internal partial class LibraryJsonContext : JsonSerializerContext;
 
 /// <summary>Where the serialized library lives (a file, browser localStorage, …).</summary>

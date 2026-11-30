@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.Platform.Storage;
 using MediaLog.ViewModels;
 
 namespace MediaLog.Views;
@@ -22,6 +23,15 @@ public partial class MainView : UserControl
         AddHandler(PointerReleasedEvent, OnEntryReleased, handledEventsToo: true);
         AddHandler(PointerCaptureLostEvent, (_, _) => CancelHold(), handledEventsToo: true);
         ImportButton.Click += async (_, _) => await ImportAsync();
+        CreateSyncButton.Click += async (_, _) => await PickSyncFileAsync(create: true);
+        ChooseSyncButton.Click += async (_, _) => await PickSyncFileAsync(create: false);
+        ChooseSyncAgainButton.Click += async (_, _) => await PickSyncFileAsync(create: false);
+        SyncBackdrop.PointerPressed += (_, e) =>
+        {
+            if (DataContext is MainViewModel vm)
+                vm.CloseSyncCommand.Execute(null);
+            e.Handled = true;
+        };
         DetailsBackdrop.PointerPressed += (_, e) =>
         {
             if (DataContext is MainViewModel vm)
@@ -97,6 +107,74 @@ public partial class MainView : UserControl
         }
     }
 
+    // --- Sync between devices -------------------------------------------------------------------
+
+    private static readonly Avalonia.Platform.Storage.FilePickerFileType SyncFileType =
+        new("MediaLog sync file") { Patterns = ["*.json"], MimeTypes = ["application/json"] };
+
+    private async System.Threading.Tasks.Task PickSyncFileAsync(bool create)
+    {
+        if (DataContext is not MainViewModel vm || TopLevel.GetTopLevel(this) is not { } top)
+            return;
+        try
+        {
+            Avalonia.Platform.Storage.IStorageFile? file;
+            if (create)
+            {
+                file = await top.StorageProvider.SaveFilePickerAsync(new Avalonia.Platform.Storage.FilePickerSaveOptions
+                {
+                    Title = "Create the sync file in a cloud folder",
+                    SuggestedFileName = "medialog-sync.json",
+                    DefaultExtension = "json",
+                    FileTypeChoices = [SyncFileType],
+                });
+            }
+            else
+            {
+                var files = await top.StorageProvider.OpenFilePickerAsync(new Avalonia.Platform.Storage.FilePickerOpenOptions
+                {
+                    Title = "Choose the MediaLog sync file",
+                    AllowMultiple = false,
+                    FileTypeFilter = [SyncFileType, Avalonia.Platform.Storage.FilePickerFileTypes.All],
+                });
+                file = files.Count > 0 ? files[0] : null;
+            }
+            if (file is null)
+                return;
+            // Lets the app reopen the file after a restart (persistent permission on Android).
+            var bookmark = file.CanBookmark ? await file.SaveBookmarkAsync() : null;
+            bookmark ??= file.TryGetLocalPath();
+            await vm.ConnectSyncFileAsync(new MediaLog.Services.StorageSyncFile(file), bookmark);
+        }
+        catch (System.Exception ex)
+        {
+            vm.SyncStatus = "Couldn't use that file: " + ex.Message;
+        }
+    }
+
+    private bool _syncResumed;
+
+    /// <summary>Reopens the sync file chosen earlier and syncs (once per app start).</summary>
+    private async System.Threading.Tasks.Task ResumeSyncAsync()
+    {
+        if (_syncResumed || DataContext is not MainViewModel { SyncBookmark: { } bookmark } vm
+            || TopLevel.GetTopLevel(this) is not { } top)
+            return;
+        _syncResumed = true;
+        Avalonia.Platform.Storage.IStorageFile? file = null;
+        try
+        {
+            file = await top.StorageProvider.OpenFileBookmarkAsync(bookmark);
+            if (file is null && System.IO.Path.IsPathRooted(bookmark))
+                file = await top.StorageProvider.TryGetFileFromPathAsync(new System.Uri(bookmark));
+        }
+        catch (System.Exception)
+        {
+            // Reported by the view model as "choose it again".
+        }
+        await vm.ResumeSyncAsync(file is null ? null : new MediaLog.Services.StorageSyncFile(file));
+    }
+
     // --- On-screen keyboard: keep what's being typed visible ------------------------------------
 
     private Avalonia.Controls.Platform.IInputPane? _inputPane;
@@ -108,6 +186,7 @@ public partial class MainView : UserControl
         if (_inputPane is not null)
             _inputPane.StateChanged += OnInputPaneChanged;
         AddHandler(GotFocusEvent, OnFieldFocused);
+        _ = ResumeSyncAsync();
     }
 
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)

@@ -257,6 +257,17 @@
 
                     <Border DockPanel.Dock="Bottom" Padding="16,12" BorderBrush="{DynamicResource CardBorder}" BorderThickness="0,1,0,0">
                         <StackPanel Spacing="10">
+                        <Button Classes="navAction" Command="{Binding OpenSyncCommand}" HorizontalAlignment="Stretch"
+                                IsVisible="{Binding IsSyncAvailable}"
+                                ToolTip.Tip="Keep this library in sync with your other devices">
+                            <StackPanel Orientation="Horizontal" Spacing="10">
+                                <c:StrokeIcon Data="{x:Static c:Icons.Cloud}" Width="18" Height="18" Foreground="{DynamicResource SubtleText}" />
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock Text="Sync" />
+                                    <TextBlock Classes="subtle" FontSize="11" Text="{Binding SyncSummary}" />
+                                </StackPanel>
+                            </StackPanel>
+                        </Button>
                         <Button x:Name="ImportButton" Classes="navAction" HorizontalAlignment="Stretch"
                                 ToolTip.Tip="Merge a MediaLog library file (.json) into your lists">
                             <StackPanel Orientation="Horizontal" Spacing="10">
@@ -772,6 +783,66 @@
                         <Button Grid.Column="2" Content="Cancel" Command="{Binding CancelCommand}" />
                         <Button Grid.Column="3" Classes="accent" Content="Save" Command="{Binding SaveCommand}" />
                     </Grid>
+                </Grid>
+            </Border>
+        </Grid>
+
+        <!-- ============ Sync between devices (overlay) ============ -->
+        <Grid Grid.RowSpan="3" IsVisible="{Binding IsSyncOpen}">
+            <Border x:Name="SyncBackdrop" Background="#99000000" />
+            <Border Classes="card" MaxWidth="520" Margin="12,24" Padding="0"
+                    VerticalAlignment="Center" BoxShadow="0 12 40 0 #40000000">
+                <Grid RowDefinitions="Auto,*">
+                    <Grid ColumnDefinitions="*,Auto" Margin="20,14,10,6">
+                        <TextBlock Text="Sync between devices" FontSize="20" FontWeight="SemiBold" VerticalAlignment="Center" />
+                        <Button Grid.Column="1" Classes="icon" Command="{Binding CloseSyncCommand}" ToolTip.Tip="Close">
+                            <c:StrokeIcon Data="{x:Static c:Icons.Close}" />
+                        </Button>
+                    </Grid>
+                    <ScrollViewer Grid.Row="1">
+                        <StackPanel Margin="20,4,20,20" Spacing="14">
+                            <!-- Not set up yet -->
+                            <StackPanel Spacing="14" IsVisible="{Binding !IsSyncConfigured}">
+                                <TextBlock TextWrapping="Wrap" Classes="subtle"
+                                           Text="Your phone and PC share one sync file in a cloud folder (Google Drive, OneDrive, Dropbox…). Each device merges its changes into it: entries added, edited or deleted anywhere show up everywhere." />
+                                <Border Background="{DynamicResource AppBackground}" CornerRadius="12" Padding="14">
+                                    <StackPanel Spacing="6">
+                                        <TextBlock FontWeight="SemiBold" Text="1. On the first device" />
+                                        <TextBlock TextWrapping="Wrap" Classes="subtle" FontSize="13"
+                                                   Text="Create the sync file in a folder your cloud drive syncs (on Windows, e.g. the Google Drive or OneDrive folder; on Android, pick Drive in the file picker)." />
+                                        <TextBlock FontWeight="SemiBold" Text="2. On the other device" Margin="0,6,0,0" />
+                                        <TextBlock TextWrapping="Wrap" Classes="subtle" FontSize="13"
+                                                   Text="Choose that same file with “Use existing file”. Both libraries are merged: nothing is lost, duplicates are kept once." />
+                                    </StackPanel>
+                                </Border>
+                                <StackPanel Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right">
+                                    <Button x:Name="ChooseSyncButton" Content="Use existing file…" />
+                                    <Button x:Name="CreateSyncButton" Classes="accent" Content="Create sync file…" />
+                                </StackPanel>
+                            </StackPanel>
+
+                            <!-- Set up -->
+                            <StackPanel Spacing="14" IsVisible="{Binding IsSyncConfigured}">
+                                <Border Background="{DynamicResource AppBackground}" CornerRadius="12" Padding="14">
+                                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                                        <c:StrokeIcon Data="{x:Static c:Icons.Cloud}" Width="26" Height="26" Foreground="{DynamicResource SystemAccentColor}" VerticalAlignment="Center" />
+                                        <StackPanel Grid.Column="1" Spacing="2">
+                                            <TextBlock FontWeight="SemiBold" Text="{Binding SyncFileName}" TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Classes="subtle" FontSize="13" TextWrapping="Wrap" Text="{Binding SyncStatus}" />
+                                        </StackPanel>
+                                    </Grid>
+                                </Border>
+                                <TextBlock TextWrapping="Wrap" Classes="subtle" FontSize="13"
+                                           Text="Syncs on its own when you make changes, when the app opens or comes back, and every minute while it's open." />
+                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                                    <Button Content="Stop syncing" Command="{Binding StopSyncCommand}"
+                                            ToolTip.Tip="This device stops syncing; the sync file and your entries stay" />
+                                    <Button Grid.Column="1" x:Name="ChooseSyncAgainButton" Content="Choose file…" HorizontalAlignment="Right" />
+                                    <Button Grid.Column="2" Classes="accent" Content="Sync now" Command="{Binding SyncNowCommand}" />
+                                </Grid>
+                            </StackPanel>
+                        </StackPanel>
+                    </ScrollViewer>
                 </Grid>
             </Border>
         </Grid>
